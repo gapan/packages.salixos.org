@@ -51,7 +51,8 @@ class Repo {
             "Salix" : "Official Salix package repository",
             "Slackware-Extra" : "Extra Slackware package repository",
             "Extra" : "Extra Salix package repository",
-            "Xfce-4.18" : "Xfce 4.18 repository"
+            "Xfce-4.18" : "Xfce 4.18 repository",
+            "Xfce-4.20" : "Xfce 4.20 repository"
         };
         return descriptions[this.name];
     }
