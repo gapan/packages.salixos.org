@@ -58,6 +58,10 @@ serve:
 		-v $$(pwd)/$(DIST_DIR):/usr/share/nginx/html:ro \
 		nginx:stable-alpine
 
+.PHONY: serve-local
+serve-local:
+	python3 -m http.server $(NGINX_PORT) --bind 127.0.0.1 -d $(DIST_DIR)
+
 publish: build
 	cd $(DIST_DIR) && \
 	git add --all && \
