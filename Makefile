@@ -24,11 +24,13 @@ build:
 .PHONY: js
 js:
 	npx babel -o $(DIST_DIR)/site.js \
+		src/Route.js \
+		src/Search.js \
 		src/Screen.js \
 		src/Repo.js \
 		src/RepoList.js \
+		src/Router.js \
 		src/RepoManager.js \
-		src/Search.js \
 		src/Action.js \
 		src/init.js
 

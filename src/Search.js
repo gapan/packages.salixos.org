@@ -28,6 +28,10 @@ function getSearchTerms(input) {
 // repository it was found in.
 function searchPackages(repos, terms) {
     let results = [];
+    // without any terms everything would match
+    if (terms.length === 0) {
+        return results;
+    }
     for (let repo of repos) {
         for (let pkg of repo.data.packages) {
             let text = (pkg.name + "\n" + pkg.descs + "\n" +
@@ -45,8 +49,67 @@ function searchPackages(repos, terms) {
     return results;
 }
 
+// Return a Map from package name to the list of packages with that name.
+// A repository can contain the same package more than once, in different
+// versions.
+function indexPackages(packages) {
+    let index = new Map();
+    for (let pkg of packages) {
+        if (!index.has(pkg.name)) {
+            index.set(pkg.name, []);
+        }
+        index.get(pkg.name).push(pkg);
+    }
+    return index;
+}
+
+// Find a package in an index made by indexPackages(). verrel ("1.2-1gv")
+// picks a specific version when there is more than one. If it is not given,
+// or no longer exists, the first package with that name is returned.
+function findPackage(index, name, verrel) {
+    let pkgs = index.get(name);
+    if (!pkgs) {
+        return null;
+    }
+    if (verrel) {
+        for (let pkg of pkgs) {
+            if (pkg.ver + "-" + pkg.rel === verrel) {
+                return pkg;
+            }
+        }
+    }
+    return pkgs[0];
+}
+
+// Dependencies are listed by name only. To find the package a dependency
+// refers to, these repositories are searched in order, depending on the
+// repository of the package itself.
+const DEP_REPO_ORDER = {
+    "Salix": ["Salix", "Slackware", "Slackware-Extra", "Extra"],
+    "Extra": ["Extra", "Salix", "Slackware", "Slackware-Extra"],
+    "Slackware": ["Slackware"],
+    "Slackware-Extra": ["Slackware-Extra", "Slackware"],
+    // Xfce 4.18 and 4.20 are never installed together, so neither one is
+    // searched for the dependencies of the other
+    "Xfce-4.18": ["Xfce-4.18", "Salix", "Extra", "Slackware", "Slackware-Extra"],
+    "Xfce-4.20": ["Xfce-4.20", "Salix", "Extra", "Slackware", "Slackware-Extra"]
+};
+
+// Return the repository names to search, in order, for the dependencies of
+// a package in the repository reponame.
+function depRepoOrder(reponame) {
+    return DEP_REPO_ORDER[reponame] || [reponame];
+}
+
 // Allow loading this file in Node for testing. In the browser, module is not
 // defined and the functions above are globals.
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { comparePkgs, getSearchTerms, searchPackages };
+    module.exports = {
+        comparePkgs,
+        getSearchTerms,
+        searchPackages,
+        indexPackages,
+        findPackage,
+        depRepoOrder
+    };
 }

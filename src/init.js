@@ -7,6 +7,7 @@
 let spkg = {};
 
 spkg.screen = new Screen();
+spkg.router = new Router();
 spkg.repoManager = new RepoManager();
 spkg.action = new Action();
 
@@ -27,29 +28,35 @@ document.getElementById("search").onkeypress=function(e){
 document.getElementById("submit").addEventListener("click", function() {
     spkg.action.pkgSearch();
 });
+// The version and arch can only be changed on the start screen, which has
+// no version in its URL, so they don't add history entries.
 document.getElementById("search-ver").addEventListener("change", function() {
     spkg.repoManager.setRepoFromSearchPage();
+    spkg.router.replace("");
 });
 document.getElementById("search-arch").addEventListener("change", function() {
     spkg.repoManager.setRepoFromSearchPage();
+    spkg.router.replace("");
 });
 document.getElementById("button-browse").addEventListener("click", function() {
-    spkg.action.browseRepoList();
-    spkg.screen.showSlide("slide-browse-repo");
-    spkg.screen.showResultsScreen();
+    spkg.router.go(spkg.router.link({ view: "browse" }));
 });
 document.getElementById("button-go-to-search").addEventListener("click", function() {
-    spkg.screen.showStartScreen();
+    spkg.router.go("");
 });
 document.getElementById("left-arrow-browse-location").addEventListener("click", function() {
-    spkg.screen.showSlide("slide-browse-repo");
+    spkg.router.go(spkg.router.link({ view: "browse" }));
 });
 document.getElementById("left-arrow-browse-package").addEventListener("click", function() {
-    spkg.screen.showSlide("slide-browse-location");
+    spkg.router.go(spkg.router.link({
+        view: "browse",
+        repo: spkg.router.current.repo
+    }));
 });
 document.getElementById("left-arrow-browse-details").addEventListener("click", function() {
-    spkg.screen.showSlide("slide-browse-package");
+    // back to the search results or package list we came from
+    spkg.router.back(spkg.action.detailsParent);
 });
-document.getElementById("left-arrow-search-details").addEventListener("click", function() {
-    spkg.screen.showSlide("slide-search-results");
-});
+
+// show the view the URL points to
+spkg.router.render();

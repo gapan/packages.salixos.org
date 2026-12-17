@@ -12,26 +12,54 @@
 class RepoManager {
 
     constructor() {
-        // read the version and arch from localStorage if it's there
-        let version = localStorage.getItem("version");
-        if (!version) {
-            version = document.getElementById("search-ver").value;
-            localStorage.setItem("version", version);
+        let version;
+        let arch;
+        // a link to a view names the version and arch to use; otherwise use
+        // the ones from localStorage if they're there
+        let route = parseRoute(location.hash);
+        if (route.version && this.isAvailable(route.version, route.arch)) {
+            version = route.version;
+            arch = route.arch;
         } else {
-            document.getElementById("search-ver").value = version;
+            version = localStorage.getItem("version") ||
+                document.getElementById("search-ver").value;
+            arch = localStorage.getItem("arch") ||
+                document.getElementById("search-arch").value;
         }
-        let arch = localStorage.getItem("arch");
-        if (!arch) {
-            arch = document.getElementById("search-arch").value;
-            localStorage.setItem("arch", arch);
-        } else {
-            document.getElementById("search-arch").value = arch;
-        }
+        document.getElementById("search-ver").value = version;
+        document.getElementById("search-arch").value = arch;
+        localStorage.setItem("version", version);
+        localStorage.setItem("arch", arch);
         this.repoStore = {};
         spkg.repoList = new RepoList(version, arch);
         // let's store the repo data in memory so we don't retrieve them
         // every time another repo is selected.
         this.repoStore[version + arch] = spkg.repoList;
+    }
+
+    // Check that a version and arch are offered in the select elements.
+    isAvailable(version, arch) {
+        let hasOption = function (id, value) {
+            let options = document.getElementById(id).options;
+            for (let i = 0; i < options.length; i++) {
+                if (options[i].value === value) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        return hasOption("search-ver", version) &&
+            hasOption("search-arch", arch);
+    }
+
+    // Switch to a version and arch, for example when opening a link.
+    select(version, arch) {
+        if (version === spkg.repoList.version && arch === spkg.repoList.arch) {
+            return;
+        }
+        document.getElementById("search-ver").value = version;
+        document.getElementById("search-arch").value = arch;
+        this.setRepoFromSearchPage();
     }
 
     setRepoFromSearchPage() {
@@ -48,7 +76,13 @@ class RepoManager {
             this.repoStore[version + arch] = new RepoList(version, arch);
         }
         spkg.repoList = this.repoStore[version + arch];
-        // when we switch repos, move the lower screen to the main browse repo page
-        spkg.screen.showSlide("slide-browse-repo");
+        // show the progress bar for this version and arch, not the one we
+        // switched away from, which may still be downloading
+        if (spkg.repoList.isReady()) {
+            spkg.screen.hideProgressBar();
+        } else {
+            spkg.screen.showProgressBar();
+            spkg.screen.updateProgressBar(version, arch);
+        }
     }
 }

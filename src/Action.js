@@ -2,20 +2,25 @@
 
 /*
  * The Action class is responsible for reacting to user interaction with the
- * web app. It receives user input and edits the DOM to show appropriate
- * output.
+ * web app and for drawing the views. Clicking on items only follows a link
+ * (see Router.js); show() then draws the view the link points to.
  */
 
 class Action {
 
+    constructor() {
+        // where the back arrow of the package details goes, if going back
+        // in the history would leave the app
+        this.detailsParent = "";
+    }
+
+    // Executed when clicking the Search button or pressing enter in the
+    // search box.
     pkgSearch() {
-        let searchResults = document.getElementById("slide-search-results-items");
-        let version = document.getElementById("search-ver").value;
-        let arch = document.getElementById("search-arch").value;
         let termsElm = document.getElementById("search");
-        let usedTerms = getSearchTerms(termsElm.value);
+        let terms = getSearchTerms(termsElm.value);
         termsElm.value = "";
-        if (usedTerms.length === 0) {
+        if (terms.length === 0) {
             // if the terms to search for are too short, show a
             // warning message in the input placeholder text for
             // 2 seconds and do not perform any searching
@@ -26,244 +31,219 @@ class Action {
             spkg.screen.showSearchBoxMessage("Oops! Data not downloaded yet!");
             return;
         }
-        // get a list of packages that match all the search terms,
-        // sorted by package name
-        let packageList = searchPackages(spkg.repoList.repos, usedTerms);
-        // populate the search list in the DOM
-        let iHTML = "";
-        if (packageList.length === 0) {
-            iHTML = "<div id=\"noresults\">No results found!</div>";
+        spkg.router.go(spkg.router.link({
+            view: "search",
+            query: terms.join(" ")
+        }));
+    }
+
+    // Draw the view of a route (other than the start screen).
+    show(route) {
+        let title;
+        if (route.view === "search") {
+            this.showSearchResults(route.query);
+            title = route.query;
+        } else if (route.view === "pkg") {
+            this.showPkg(route.repo, route.name, route.verrel);
+            title = route.name;
+        } else if (route.loc) {
+            this.showPackages(route.repo, route.loc);
+            title = route.repo + " / " + route.loc;
+        } else if (route.repo) {
+            this.showLocations(route.repo);
+            title = route.repo;
+        } else {
+            this.showRepos();
+            title = "Browse";
         }
-        for (let i = 0; i < packageList.length; i++) {
-            let pkg = packageList[i];
-            iHTML += "<div class=\"item\"";
-            iHTML += "onclick=\"spkg.action.browseSearchedPkg('";
-            iHTML += pkg.loc + "','" + pkg.reponame + "','" + version +  "','"  + arch;
-            iHTML += "','" + pkg.name + "','" + pkg.ver + "','" + pkg.rel;
-            iHTML += "')\"><div>";
-            iHTML += "<p class=\"name\">" + pkg.name + "</p>";
-            iHTML += "<p class=\"version\">" + pkg.ver + "</p>";
-            iHTML += "<p class=\"release\">" + pkg.rel + "</p>";
-            iHTML += "</div><p class=\"description\">";
-            iHTML += pkg.descs;
-            iHTML += "</p></div>";
-        }
-        searchResults.innerHTML = iHTML;
-        spkg.screen.showSlide("slide-search-results");
+        document.title = title + " - Salix Package Search";
         spkg.screen.showResultsScreen();
     }
 
-    /* Executed when clicking the Browse button
-    * on the main browse page */
-    browseRepoList() {
-        let repoListElm = document.getElementById("repo-list");
-        let version = document.getElementById("search-ver").value;
-        let arch = document.getElementById("search-arch").value;
-        if (!spkg.repoList.isReady()) {
-            spkg.screen.showSearchBoxMessage("Oops! Data not downloaded yet!");
-            return;
-        }
-        // populate the repository list
+    showSearchResults(query) {
+        let packageList = searchPackages(spkg.repoList.repos,
+                                         getSearchTerms(query));
         let iHTML = "";
-        for (let i = 0; i < spkg.repoList.repos.length; i++) {
-            let repo = spkg.repoList.repos[i];
-            iHTML += "<div class=\"item\" onclick=\"spkg.action.browseRepo('";
-            iHTML += repo.name + "','" + version + "','" + arch;
-            iHTML += "')\">";
-            iHTML += "<p class=\"name\">" + repo.name + "</p>";
-            iHTML += "<p class=\"description\">";
-            iHTML += repo.description;
-            iHTML += "</p></div>";
+        if (packageList.length === 0) {
+            iHTML = this.messageHTML("No results found!");
         }
-        repoListElm.innerHTML = iHTML;
+        for (let pkg of packageList) {
+            iHTML += this.pkgItemHTML(pkg, pkg.reponame);
+        }
+        document.getElementById("slide-search-results-items").innerHTML = iHTML;
+        spkg.screen.showSlide("slide-search-results");
+    }
+
+    showRepos() {
+        let iHTML = "";
+        for (let repo of spkg.repoList.repos) {
+            iHTML += this.itemHTML(
+                spkg.router.link({ view: "browse", repo: repo.name }),
+                repo.name, repo.description);
+        }
+        document.getElementById("repo-list").innerHTML = iHTML;
         spkg.screen.showSlide("slide-browse-repo");
     }
 
-    /* Executed when selecting a repository
-    * to browse */
-    browseRepo(name, version, arch) {
-        let locationItems = document.getElementById("slide-browse-location-items");
-        // populate the location list
+    showLocations(reponame) {
+        let repo = spkg.repoList.getRepo(reponame);
         let iHTML = "";
-        for (let i = 0; i < spkg.repoList.repos.length; i++) {
-            let repo = spkg.repoList.repos[i];
-            if (repo.name === name) {
-                let keys = Object.keys(repo.data.locations);
-                keys.sort();
-                for (let j = 0; j < keys.length; j++) {
-                    let loc = keys[j];
-                    let description = repo.data.locations[loc];
-                    iHTML += "<div class=\"item\" onclick=\"spkg.action.browseLocation('";
-                    iHTML += loc + "','" + name + "','" + version +  "','"  + arch;
-                    iHTML += "')\">";
-                    iHTML += "<p class=\"name\">";
-                    iHTML += loc;
-                    iHTML += "</p>";
-                    iHTML += "<p class=\"description\">";
-                    iHTML += description;
-                    iHTML += "</p></div>";
-                }
-                break;
+        if (!repo) {
+            iHTML = this.messageHTML("Repository not found!");
+        } else {
+            let keys = Object.keys(repo.data.locations);
+            keys.sort();
+            for (let loc of keys) {
+                iHTML += this.itemHTML(
+                    spkg.router.link({ view: "browse", repo: reponame, loc: loc }),
+                    loc, repo.data.locations[loc]);
             }
         }
-        locationItems.innerHTML = iHTML;
+        document.getElementById("slide-browse-location-items").innerHTML = iHTML;
         spkg.screen.showSlide("slide-browse-location");
     }
 
-    /* Executed when selecting a location
-    * to browse */
-    browseLocation(loc, name, version, arch) {
-        let packageItems = document.getElementById("slide-browse-package-items");
-        // get a list of packages that are included in this location
+    showPackages(reponame, loc) {
+        let repo = spkg.repoList.getRepo(reponame);
         let packageList = [];
-        for (let i = 0; i < spkg.repoList.repos.length; i++) {
-            let repo = spkg.repoList.repos[i];
-            if (repo.name === name) {
-                for (let j = 0; j < repo.data.packages.length; j++) {
-                    let pkg = repo.data.packages[j];
-                    if (pkg.loc === loc) {
-                        packageList.push(pkg);
-                    }
-                }
-                break;
-            }
+        if (repo) {
+            packageList = repo.data.packages.filter(function (pkg) {
+                return pkg.loc === loc;
+            });
+            // sort packageList by package name
+            packageList.sort(comparePkgs);
         }
-        // sort packageList by package name
-        packageList.sort(comparePkgs);
-        // populate the package list in the DOM
         let iHTML = "";
-        for (let i = 0; i < packageList.length; i++) {
-            let pkg = packageList[i];
-            iHTML += "<div class=\"item\"";
-            iHTML += "onclick=\"spkg.action.browsePkg('";
-            iHTML += loc + "','" + name + "','" + version +  "','"  + arch;
-            iHTML += "','" + pkg.name + "','" + pkg.ver + "','" + pkg.rel;
-            iHTML += "')\"><div>";
-            iHTML += "<p class=\"name\">" + pkg.name + "</p>";
-            iHTML += "<p class=\"version\">" + pkg.ver + "</p>";
-            iHTML += "<p class=\"release\">" + pkg.rel + "</p>";
-            iHTML += "</div><p class=\"description\">";
-            iHTML += pkg.descs;
-            iHTML += "</p></div>";
+        if (packageList.length === 0) {
+            iHTML = this.messageHTML("No packages found!");
         }
-        packageItems.innerHTML = iHTML;
+        for (let pkg of packageList) {
+            iHTML += this.pkgItemHTML(pkg, reponame);
+        }
+        document.getElementById("slide-browse-package-items").innerHTML = iHTML;
         spkg.screen.showSlide("slide-browse-package");
     }
 
-    browsePkg(loc, reponame, version, arch, pkgname, pkgver, pkgrel) {
+    showPkg(reponame, pkgname, verrel) {
+        let repo = spkg.repoList.getRepo(reponame);
+        let pkg = repo ? repo.getPkg(pkgname, verrel) : null;
         let pkgDetails = document.getElementById("slide-browse-details-item");
-        // populate the package details in the DOM
-        pkgDetails.innerHTML = this.getPkgInnerHTML(loc, reponame, version,
-                                arch, pkgname, pkgver, pkgrel);
+        if (pkg) {
+            pkgDetails.innerHTML = this.getPkgInnerHTML(pkg, reponame);
+            this.detailsParent = spkg.router.link({
+                view: "browse", repo: reponame, loc: pkg.loc
+            });
+        } else {
+            pkgDetails.innerHTML = this.messageHTML("Package not found!");
+            this.detailsParent = spkg.router.link({
+                view: "browse", repo: repo ? reponame : undefined
+            });
+        }
         spkg.screen.showSlide("slide-browse-details");
     }
 
-
-    browseSearchedPkg(loc, reponame, version, arch, pkgname, pkgver, pkgrel) {
-        let pkgDetails = document.getElementById("slide-search-details-item");
-        // populate the package details in the DOM
-        pkgDetails.innerHTML = this.getPkgInnerHTML(loc, reponame, version,
-                                arch, pkgname, pkgver, pkgrel);
-        spkg.screen.showSlide("slide-search-details");
+    // HTML for an item in a list, linking to href.
+    itemHTML(href, name, description) {
+        return "<a class=\"item\" href=\"" + escapeHtml(href) + "\">" +
+            "<p class=\"name\">" + escapeHtml(name) + "</p>" +
+            "<p class=\"description\">" + escapeHtml(description || "") +
+            "</p></a>";
     }
 
-    getPkgInnerHTML(loc, reponame, version, arch, pkgname, pkgver, pkgrel) {
-        let iHTML = "";
-        for (let i = 0; i < spkg.repoList.repos.length; i++) {
-            let repo = spkg.repoList.repos[i];
-            if (repo.name === reponame) {
-                for (let j = 0; j < repo.data.packages.length; j++) {
-                    let pkg = repo.data.packages[j];
-                    if (pkg.name === pkgname && pkg.ver === pkgver && pkg.rel === pkgrel) {
-                        iHTML += "<div class=\"info\"><h1>Name:</h1><p>";
-                        iHTML += pkg.name + "</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Version:</h1><p>";
-                        iHTML += pkg.ver + "</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Release:</h1><p>";
-                        iHTML += pkg.rel + "</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Repository:</h1><p>";
-                        iHTML += reponame + " " + version + " (" + arch + ")</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Location:</h1><p>";
-                        iHTML += pkg.loc + "</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Package Size:</h1><p>";
-                        iHTML += pkg.sizec + "</p></div>";
-                        iHTML += "<div class=\"info\"><h1>Installed Size:</h1><p>";
-                        iHTML += pkg.sizeu + "</p></div>";
-                        iHTML += "<div class=\"download\"><p><a href=\"";
-                        iHTML += spkg.repoList.getURL(reponame) + pkg.path + "\" type=\"application/octet-stream\" download>Download</a> <a href=\"";
-                        iHTML += spkg.repoList.getURL(reponame) + pkg.source + "\">Source</a></p>";
-                        iHTML += "<div class=\"text\"><p><i>Right click on the Download link and select Save as...</i></p></div>";
-                        iHTML += "</div>";
-                        iHTML += "<div class=\"info\"><h1>Description:</h1>";
-                        iHTML += "<div class=\"text\"><p>";
-                        iHTML += pkg.descs + "</p><p>";
-                        iHTML += pkg.descl + "</p></div></div>";
-                        // show deps only if there are any
-                        if (pkg.deps) {
-                            iHTML += "<div class=\"info\"><h1>Dependencies:</h1><div class=\"deps\">";
-                            for (let k = 0; k < pkg.deps.length; k++) {
-                                let dep = pkg.deps[k];
-                                if (dep instanceof Array) {
-                                    iHTML += "<div class=\"depgroup\">";
-                                    for (let l = 0; l < dep.length; l++) {
-                                        iHTML += "<a href=\"javascript:void(0)\"";
-                                        iHTML += "onclick=\"spkg.action.viewDep(this.innerHTML,'";
-                                        iHTML += arch + "','" + version + "')\">";
-                                        iHTML += dep[l] + "</a> ";
-                                    }
-                                    iHTML += "</div>";
-                                } else {
-                                    iHTML += "<a href=\"javascript:void(0)\"";
-                                    iHTML += "onclick=\"spkg.action.viewDep(this.innerHTML,'";
-                                    iHTML += arch + "','" + version + "')\">";
-                                    iHTML += dep + "</a> ";
-                                }
-                            }
-                            iHTML += "</div></div>";
-                        }
-                        if (pkg.sug) {
-                            iHTML += "<div class=\"info\"><h1>Suggests:</h1><div class=\"deps\">";
-                            for (let k = 0; k < pkg.sug.length; k++) {
-                                let sug = pkg.sug[k];
-                                iHTML += "<a href=\"javascript:void(0)\"";
-                                iHTML += "onclick=\"spkg.action.viewDep(this.innerHTML,'";
-                                iHTML += arch + "','" + version + "')\">";
-                                iHTML += sug + "</a> ";
-                            }
-                            iHTML += "</div></div>";
-                        }
-                        if (pkg.con) {
-                            iHTML += "<div class=\"info\"><h1>Conflicts:</h1><div class=\"deps\">";
-                            for (let k = 0; k < pkg.con.length; k++) {
-                                let con = pkg.con[k];
-                                iHTML += "<a href=\"javascript:void(0)\"";
-                                iHTML += "onclick=\"spkg.action.viewDep(this.innerHTML,'";
-                                iHTML += arch + "','" + version + "')\">";
-                                iHTML += con + "</a> ";
-                            }
-                            iHTML += "</div></div>";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    // HTML for a package in a list, linking to its details.
+    pkgItemHTML(pkg, reponame) {
+        return "<a class=\"item\" href=\"" +
+            escapeHtml(this.pkgLink(pkg, reponame)) + "\"><div>" +
+            "<p class=\"name\">" + escapeHtml(pkg.name) + "</p>" +
+            "<p class=\"version\">" + escapeHtml(pkg.ver) + "</p>" +
+            "<p class=\"release\">" + escapeHtml(pkg.rel) + "</p>" +
+            "</div><p class=\"description\">" + escapeHtml(pkg.descs) +
+            "</p></a>";
+    }
+
+    messageHTML(msg) {
+        return "<div id=\"noresults\">" + escapeHtml(msg) + "</div>";
+    }
+
+    // The URL hash of a package's details. The version is only included
+    // if the repository has more than one package with the same name.
+    pkgLink(pkg, reponame) {
+        let route = { view: "pkg", repo: reponame, name: pkg.name };
+        if (spkg.repoList.getRepo(reponame).hasDuplicates(pkg.name)) {
+            route.verrel = pkg.ver + "-" + pkg.rel;
         }
+        return spkg.router.link(route);
+    }
+
+    getPkgInnerHTML(pkg, reponame) {
+        let version = spkg.repoList.version;
+        let arch = spkg.repoList.arch;
+        let url = spkg.repoList.getURL(reponame);
+        let info = function (label, value) {
+            return "<div class=\"info\"><h1>" + label + ":</h1><p>" +
+                escapeHtml(value) + "</p></div>";
+        };
+        let iHTML = "";
+        iHTML += info("Name", pkg.name);
+        iHTML += info("Version", pkg.ver);
+        iHTML += info("Release", pkg.rel);
+        iHTML += info("Repository", reponame + " " + version + " (" + arch + ")");
+        iHTML += info("Location", pkg.loc);
+        iHTML += info("Package Size", pkg.sizec);
+        iHTML += info("Installed Size", pkg.sizeu);
+        iHTML += "<div class=\"download\"><p><a href=\"";
+        iHTML += escapeHtml(url + pkg.path) + "\" type=\"application/octet-stream\" download>Download</a> <a href=\"";
+        iHTML += escapeHtml(url + pkg.source) + "\">Source</a></p>";
+        iHTML += "<div class=\"text\"><p><i>Right click on the Download link and select Save as...</i></p></div>";
+        iHTML += "</div>";
+        iHTML += "<div class=\"info\"><h1>Description:</h1>";
+        iHTML += "<div class=\"text\"><p>";
+        iHTML += escapeHtml(pkg.descs) + "</p><p>";
+        iHTML += escapeHtml(pkg.descl) + "</p></div></div>";
+        // show each list only if there is one
+        iHTML += this.depListHTML("Dependencies", pkg.deps, reponame);
+        iHTML += this.depListHTML("Suggests", pkg.sug, reponame);
+        iHTML += this.depListHTML("Conflicts", pkg.con, reponame);
         return iHTML;
     }
 
-    viewDep(name, arch, version) {
-        // Package search priority is Salix -> Xfce-4.18 -> Xfce-4.20 -> Extra -> Slackware -> Slackware-Extra
-        let repos = ["Salix", "Xfce-4.18", "Xfce-4.20", "Extra", "Slackware", "Slackware-Extra"];
-        for (let repoName of repos) {
+    // HTML for a list of dependencies (or suggested or conflicting
+    // packages) of a package in the repository reponame. An entry in the
+    // list can be a group of alternatives, any of which will do.
+    depListHTML(label, list, reponame) {
+        if (!list) {
+            return "";
+        }
+        let iHTML = "<div class=\"info\"><h1>" + label + ":</h1><div class=\"deps\">";
+        for (let dep of list) {
+            if (dep instanceof Array) {
+                iHTML += "<div class=\"depgroup\">";
+                for (let alt of dep) {
+                    iHTML += this.depHTML(alt, reponame);
+                }
+                iHTML += "</div>";
+            } else {
+                iHTML += this.depHTML(dep, reponame);
+            }
+        }
+        return iHTML + "</div></div>";
+    }
+
+    // HTML for a dependency (or suggested or conflicting package) of a
+    // package in the repository reponame: a link to its details, or plain
+    // text if it is not found (see depRepoOrder for where we look).
+    depHTML(name, reponame) {
+        for (let repoName of depRepoOrder(reponame)) {
             let repo = spkg.repoList.getRepo(repoName);
             if (repo) {
                 let pkg = repo.getPkg(name);
                 if (pkg) {
-                    this.browseSearchedPkg(pkg.loc, repo.name, version, arch, pkg.name, pkg.ver, pkg.rel);
-                    return;
+                    return "<a href=\"" + escapeHtml(this.pkgLink(pkg, repoName)) +
+                        "\">" + escapeHtml(name) + "</a> ";
                 }
             }
         }
+        return "<span class=\"missing\" title=\"Not found in the repositories\">" +
+            escapeHtml(name) + "</span> ";
     }
 }

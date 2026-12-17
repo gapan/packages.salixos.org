@@ -9,7 +9,10 @@ const assert = require("node:assert");
 const {
     comparePkgs,
     getSearchTerms,
-    searchPackages
+    searchPackages,
+    indexPackages,
+    findPackage,
+    depRepoOrder
 } = require("../src/Search.js");
 
 function pkg(name, descs, descl) {
@@ -118,4 +121,48 @@ test("searchPackages searches all repos, sorted, with reponame", function () {
 test("searchPackages returns an empty list when nothing matches", function () {
     let repos = [repo("Salix", [pkg("bash", "a shell")])];
     assert.deepStrictEqual(searchPackages(repos, ["nonexistent"]), []);
+});
+
+test("searchPackages returns nothing without search terms", function () {
+    let repos = [repo("Salix", [pkg("bash", "a shell")])];
+    assert.deepStrictEqual(searchPackages(repos, []), []);
+});
+
+test("findPackage finds packages by name", function () {
+    let index = indexPackages([pkg("bash"), pkg("zsh")]);
+    assert.strictEqual(findPackage(index, "zsh").name, "zsh");
+    assert.strictEqual(findPackage(index, "fish"), null);
+});
+
+test("findPackage picks a version when a name is there twice", function () {
+    let older = Object.assign(pkg("zenity"), { ver: "3.32.0", rel: "1gv" });
+    let newer = Object.assign(pkg("zenity"), { ver: "3.42.0", rel: "1gv" });
+    let index = indexPackages([older, newer]);
+    assert.strictEqual(index.get("zenity").length, 2);
+    assert.strictEqual(findPackage(index, "zenity", "3.42.0-1gv"), newer);
+    assert.strictEqual(findPackage(index, "zenity", "3.32.0-1gv"), older);
+    // no version, or one that no longer exists: the first one
+    assert.strictEqual(findPackage(index, "zenity"), older);
+    assert.strictEqual(findPackage(index, "zenity", "1.0-1"), older);
+});
+
+test("depRepoOrder gives the order for each repository", function () {
+    assert.deepStrictEqual(depRepoOrder("Salix"),
+        ["Salix", "Slackware", "Slackware-Extra", "Extra"]);
+    assert.deepStrictEqual(depRepoOrder("Extra"),
+        ["Extra", "Salix", "Slackware", "Slackware-Extra"]);
+    assert.deepStrictEqual(depRepoOrder("Slackware-Extra"),
+        ["Slackware-Extra", "Slackware"]);
+    assert.deepStrictEqual(depRepoOrder("Slackware"), ["Slackware"]);
+});
+
+test("depRepoOrder keeps the two Xfce repositories apart", function () {
+    assert.deepStrictEqual(depRepoOrder("Xfce-4.20"),
+        ["Xfce-4.20", "Salix", "Extra", "Slackware", "Slackware-Extra"]);
+    assert.deepStrictEqual(depRepoOrder("Xfce-4.18"),
+        ["Xfce-4.18", "Salix", "Extra", "Slackware", "Slackware-Extra"]);
+});
+
+test("depRepoOrder only searches an unknown repository itself", function () {
+    assert.deepStrictEqual(depRepoOrder("Other"), ["Other"]);
 });

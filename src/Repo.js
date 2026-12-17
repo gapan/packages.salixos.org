@@ -19,6 +19,8 @@ class Repo {
         this.ready = false;
         this.description = this.getDescription();
         this.data = null;
+        // package name -> list of packages, see indexPackages()
+        this.index = null;
         this.getData();
     }
 
@@ -32,8 +34,10 @@ class Repo {
                     // Data received succesfully
                     console.log("Got data from " + that.url);
                     that.data = JSON.parse(xhr.responseText);
+                    that.index = indexPackages(that.data.packages);
                     that.ready = true;
                     spkg.screen.updateProgressBar(that.version, that.arch);
+                    spkg.router.dataReady();
                 } else {
                     // Oops. There was an error getting the data.
                     console.log("Error getting data from " + that.url);
@@ -57,13 +61,15 @@ class Repo {
         return descriptions[this.name];
     }
 
-    getPkg(name) {
-        for (let i = 0; i < this.data.packages.length; i++) {
-            let pkg = this.data.packages[i];
-            if (pkg.name === name) {
-                return pkg;
-            }
-        }
-        return null;
+    // Find a package by name; verrel ("1.2-1gv") picks a specific version
+    // when the repository has more than one.
+    getPkg(name, verrel) {
+        return findPackage(this.index, name, verrel);
+    }
+
+    // Is there more than one package with this name in the repository?
+    hasDuplicates(name) {
+        let pkgs = this.index.get(name);
+        return pkgs !== undefined && pkgs.length > 1;
     }
 }
