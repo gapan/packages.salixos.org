@@ -13,14 +13,8 @@ class Action {
         let version = document.getElementById("search-ver").value;
         let arch = document.getElementById("search-arch").value;
         let termsElm = document.getElementById("search");
-        let terms = termsElm.value.toLowerCase().split(" ");
+        let usedTerms = getSearchTerms(termsElm.value);
         termsElm.value = "";
-        let usedTerms = [];
-        for (let term of terms) {
-            if (term.length > 2) {
-                usedTerms.push(term);
-            }
-        }
         if (usedTerms.length === 0) {
             // if the terms to search for are too short, show a
             // warning message in the input placeholder text for
@@ -32,24 +26,9 @@ class Action {
             spkg.screen.showSearchBoxMessage("Oops! Data not downloaded yet!");
             return;
         }
-        // get a list of packages that match the search terms
-        let packageList = [];
-        for (let i = 0; i < spkg.repoList.repos.length; i++) {
-            let repo = spkg.repoList.repos[i];
-            for (let j = 0; j < repo.data.packages.length; j++) {
-                let pkg = repo.data.packages[j];
-                for (let term of usedTerms) {
-                    if (pkg.name.toLowerCase().indexOf(term) >= 0 ||
-                        pkg.descs.toLowerCase().indexOf(term) >= 0 ||
-                        pkg.descl.toLowerCase().indexOf(term) >= 0) {
-                            pkg.reponame = repo.name;
-                            packageList.push(pkg);
-                    }
-                }
-            }
-        }
-        // sort packageList by package name
-        packageList.sort(function(a,b) {return a.name > b.name;});
+        // get a list of packages that match all the search terms,
+        // sorted by package name
+        let packageList = searchPackages(spkg.repoList.repos, usedTerms);
         // populate the search list in the DOM
         let iHTML = "";
         if (packageList.length === 0) {
@@ -150,7 +129,7 @@ class Action {
             }
         }
         // sort packageList by package name
-        packageList.sort(function(a,b) {return a.name > b.name;});
+        packageList.sort(comparePkgs);
         // populate the package list in the DOM
         let iHTML = "";
         for (let i = 0; i < packageList.length; i++) {

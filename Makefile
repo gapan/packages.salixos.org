@@ -28,6 +28,7 @@ js:
 		src/Repo.js \
 		src/RepoList.js \
 		src/RepoManager.js \
+		src/Search.js \
 		src/Action.js \
 		src/init.js
 
@@ -38,6 +39,10 @@ css:
 .PHONY: html
 html:
 	npx minify src/index.html > $(DIST_DIR)/index.html
+
+.PHONY: test
+test:
+	node --test test/*.test.js
 
 .PHONY: upload
 upload: build
