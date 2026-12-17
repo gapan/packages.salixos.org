@@ -19,6 +19,7 @@ class RepoList {
         // and only 15.0 has the xfce4.18 repo
         if (this.version === "15.0") {
             this.repoNames.push("Xfce-4.18");
+            this.repoNames.push("Xfce-4.20");
         }
         // loading a new repo, so show the progress bar
         spkg.screen.showProgressBar();
@@ -42,6 +43,8 @@ class RepoList {
             url += "extra-" + this.version;
         } else if (repo === "Xfce-4.18") {
             url += "xfce4.18-" + this.version;
+        } else if (repo === "Xfce-4.20") {
+            url += "xfce4.20-" + this.version;
         }
         return url + '/';
     }
