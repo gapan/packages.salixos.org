@@ -11,6 +11,8 @@ build:
 	mkdir -p $(DIST_DIR)
 	git worktree prune
 	rm -rf .git/worktrees/$(DIST_DIR)/
+	git fetch origin $(DIST_DIR) || \
+		echo "Could not update origin/$(DIST_DIR), using the local copy"
 	git worktree add -B $(DIST_DIR) $(DIST_DIR) origin/$(DIST_DIR)
 	rm -rf $(DIST_DIR)/*
 	$(MAKE) js
