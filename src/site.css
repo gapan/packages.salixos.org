@@ -472,6 +472,36 @@ a.item {
     white-space: nowrap;
 }
 
+/* The arrows, the search icon and the browse button are buttons, so they
+ * work with the keyboard: remove the browser's own button styling. */
+button.arrow,
+button#button-go-to-search {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    border: 0;
+    padding: 0;
+}
+
+/* buttons count padding and border into their size, divs don't */
+button.button {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    box-sizing: content-box;
+    font-family: inherit;
+}
+
+/* show where the keyboard focus is */
+.button:focus-visible,
+.arrow:focus-visible,
+#button-go-to-search:focus-visible,
+a.item:focus-visible,
+.slide-details a:focus-visible {
+    outline: 3px solid #333;
+    outline-offset: 2px;
+}
+
 .arrow {
     height: 20px;
     width: 20px;
