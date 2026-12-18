@@ -9,6 +9,7 @@ const assert = require("node:assert");
 const zlib = require("node:zlib");
 const {
     fetchRepoData,
+    fetchPackageData,
     parsePackageData
 } = require("../src/Fetch.js");
 
@@ -97,4 +98,44 @@ test("fetchRepoData skips the .gz file if gzip can't be unpacked", async functio
     } finally {
         global.DecompressionStream = saved;
     }
+});
+
+test("fetchPackageData gives up on a server that doesn't answer", async function () {
+    let signals = [];
+    global.fetch = function (url, options) {
+        signals.push(options.signal);
+        return new Promise(function () {});  // never answers
+    };
+    await assert.rejects(fetchPackageData(URL, 50),
+                         /no answer after 0.05 seconds/);
+    assert.strictEqual(signals[0].aborted, true, "request aborted");
+});
+
+test("the timeout only covers waiting for the server to answer", async function () {
+    // the answer comes in time, but its body takes longer than the timeout
+    global.fetch = function () {
+        let body = new ReadableStream({
+            start(controller) {
+                setTimeout(function () {
+                    controller.enqueue(new Uint8Array(JSON_BYTES));
+                    controller.close();
+                }, 150);
+            }
+        });
+        return Promise.resolve(new Response(body));
+    };
+    assert.deepStrictEqual(await fetchPackageData(URL, 50), DATA);
+});
+
+test("fetchRepoData tries PACKAGES.json after the .gz file times out", async function () {
+    let asked = [];
+    global.fetch = function (url) {
+        asked.push(url);
+        if (url.endsWith(".gz")) {
+            return new Promise(function () {});
+        }
+        return Promise.resolve(new Response(JSON_BYTES));
+    };
+    assert.deepStrictEqual(await fetchRepoData(URL, 50), DATA);
+    assert.deepStrictEqual(asked, [URL + ".gz", URL]);
 });

@@ -10,28 +10,56 @@
 
 /* global module */
 
+// How long to wait for a server to start answering, in milliseconds. Once
+// it does, the download itself can take as long as it needs, as large files
+// on slow connections are fine.
+const FETCH_TIMEOUT = 30000;
+
 // Download and parse the package data of a repository, given the URL of its
 // PACKAGES.json. Returns a Promise of the data.
-function fetchRepoData(url) {
+function fetchRepoData(url, timeout) {
     if (typeof DecompressionStream === "undefined") {
         // this browser can't unpack gzip
-        return fetchPackageData(url);
+        return fetchPackageData(url, timeout);
     }
-    return fetchPackageData(url + ".gz").catch(function (err) {
+    return fetchPackageData(url + ".gz", timeout).catch(function (err) {
         console.log("Could not use " + url + ".gz (" + err.message +
                     "), trying " + url);
-        return fetchPackageData(url);
+        return fetchPackageData(url, timeout);
     });
 }
 
-// Download and parse one file of package data. Returns a Promise of the
-// data.
-function fetchPackageData(url) {
-    return fetch(url).then(function (response) {
+// Download and parse one file of package data, giving up if the server
+// doesn't start answering within timeout milliseconds (FETCH_TIMEOUT by
+// default). Returns a Promise of the data.
+function fetchPackageData(url, timeout) {
+    if (timeout === undefined) {
+        timeout = FETCH_TIMEOUT;
+    }
+    let controller = typeof AbortController === "undefined" ?
+        null : new AbortController();
+    let timer;
+    let answer = new Promise(function (resolve, reject) {
+        timer = setTimeout(function () {
+            if (controller) {
+                // stop the request too, not just stop waiting for it
+                controller.abort();
+            }
+            reject(new Error("no answer after " + timeout / 1000 +
+                             " seconds"));
+        }, timeout);
+        fetch(url, controller ? { signal: controller.signal } : {})
+            .then(resolve, reject);
+    });
+    return answer.then(function (response) {
+        clearTimeout(timer);
         if (!response.ok) {
             throw new Error("HTTP status " + response.status);
         }
         return response.arrayBuffer();
+    }, function (err) {
+        clearTimeout(timer);
+        throw err;
     }).then(parsePackageData);
 }
 
