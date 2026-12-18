@@ -14,23 +14,22 @@ class Action {
         this.detailsParent = "";
     }
 
-    // Executed when clicking the Search button or pressing enter in the
-    // search box.
-    pkgSearch() {
-        let termsElm = document.getElementById("search");
-        let terms = getSearchTerms(termsElm.value);
-        termsElm.value = "";
+    // Executed when clicking a Search button or pressing enter in a search
+    // box: the one on the start screen or the one above search results.
+    pkgSearch(searchBox) {
+        let terms = getSearchTerms(searchBox.value);
         if (terms.length === 0) {
             // if the terms to search for are too short, show a
             // warning message in the input placeholder text for
             // 2 seconds and do not perform any searching
-            spkg.screen.showSearchBoxMessage("Search terms are too short!");
+            spkg.screen.showSearchBoxMessage(searchBox, "Search terms are too short!");
             return;
         }
         if (!spkg.repoList.isReady()) {
-            spkg.screen.showSearchBoxMessage("Oops! Data not downloaded yet!");
+            spkg.screen.showSearchBoxMessage(searchBox, "Oops! Data not downloaded yet!");
             return;
         }
+        searchBox.value = "";
         spkg.router.go(spkg.router.link({
             view: "search",
             query: terms.join(" ")
@@ -61,6 +60,8 @@ class Action {
     }
 
     showSearchResults(query) {
+        // show the search in the box above the results, to refine it
+        document.getElementById("results-search").value = query;
         let packageList = searchPackages(spkg.repoList.loadedRepos(),
                                          getSearchTerms(query));
         let iHTML = "";

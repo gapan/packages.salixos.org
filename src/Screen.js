@@ -35,12 +35,22 @@ class Screen {
         document.getElementById("search").focus();
     }
 
-    showSearchBoxMessage(msg) {
-        document.getElementById("search").placeholder = msg;
-        document.getElementById("search").style.fontWeight = "bold";
+    /*
+    * Show a short message in a search box's placeholder text for 2 seconds.
+    */
+    showSearchBoxMessage(box, msg) {
+        if (box.dataset.placeholder === undefined) {
+            box.dataset.placeholder = box.placeholder;
+        }
+        box.value = "";
+        box.placeholder = msg;
+        box.style.fontWeight = "bold";
         // reset everything back to normal after 2 seconds
-        setTimeout("document.getElementById('search').placeholder = 'Enter search term...';" +
-                    "document.getElementById('search').style.fontWeight = 'normal';", 2000);
+        clearTimeout(this.searchBoxMessageTimer);
+        this.searchBoxMessageTimer = setTimeout(function () {
+            box.placeholder = box.dataset.placeholder;
+            box.style.fontWeight = "normal";
+        }, 2000);
     }
 
     /*

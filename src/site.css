@@ -140,6 +140,31 @@ body {
     box-sizing: border-box;
 }
 
+/* the search box above search results, refining the search */
+#results-searchbox {
+    display: flex;
+    padding: 0;
+    border: 2px solid #6c6;
+    background-color: #6c6;
+    margin: 6px;
+}
+
+#results-searchbox #results-search {
+    font-size: 16px;
+    border: 0;
+    padding: 2px;
+    width: 100%;
+}
+
+#results-searchbox #results-submit {
+    border-top: 0;
+    border-bottom: 0;
+    border-left: 2px solid #6c6;
+    border-right: 0;
+    width: auto;
+    height: auto;
+}
+
 #searchbox #search {
     font-size: 16px;
     border: 0;

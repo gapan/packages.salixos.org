@@ -12,22 +12,25 @@ spkg.repoManager = new RepoManager();
 spkg.action = new Action();
 
 /*
- * Catch the user pressing enter on the search box and act as
- * if the "Search" button was pressed instead. This way the form
- * won't reload and the screen won't scroll back up to the top.
+ * The search boxes: on the start screen and above search results. Pressing
+ * enter in one acts as if its "Search" button was pressed instead. This way
+ * the form won't reload and the screen won't scroll back up to the top.
  */
-document.getElementById("search").onkeypress=function(e){
-    if(e.keyCode==13){
-        document.getElementById('submit').click();
-        return false;
-    }
-    return true;
-};
+[["search", "submit"], ["results-search", "results-submit"]].forEach(function (ids) {
+    let box = document.getElementById(ids[0]);
+    let button = document.getElementById(ids[1]);
+    box.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.isComposing) {
+            e.preventDefault();
+            button.click();
+        }
+    });
+    button.addEventListener("click", function () {
+        spkg.action.pkgSearch(box);
+    });
+});
 
 // add events
-document.getElementById("submit").addEventListener("click", function() {
-    spkg.action.pkgSearch();
-});
 // The version and arch can only be changed on the start screen, which has
 // no version in its URL, so they don't add history entries.
 document.getElementById("search-ver").addEventListener("change", function() {
