@@ -20,6 +20,7 @@ build:
 	cp -r img $(DIST_DIR)/
 	cp favicon/* $(DIST_DIR)/
 	touch $(DIST_DIR)/.nojekyll $(DIST_DIR)/.keep
+	printf packages.salixos.org > $(DIST_DIR)/CNAME
 
 .PHONY: js
 js:
