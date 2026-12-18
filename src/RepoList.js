@@ -16,10 +16,15 @@ class RepoList {
         if (this.version === "15.0") {
             this.repoNames.push("Extra");
         }
-        // and only 15.0 has the xfce4.18 repo
+        // and only 15.0 has the xfce4.18 and xfce4.20 repos
         if (this.version === "15.0") {
             this.repoNames.push("Xfce-4.18");
             this.repoNames.push("Xfce-4.20");
+        }
+        // the newer kernel repos are only there for 15.0 on x86_64
+        if (this.version === "15.0" && this.arch === "x86_64") {
+            this.repoNames.push("Kernel-6.12");
+            this.repoNames.push("Kernel-6.18");
         }
         // loading a new repo, so show the progress bar
         spkg.screen.showProgressBar();
@@ -45,6 +50,10 @@ class RepoList {
             url += "xfce4.18-" + this.version;
         } else if (repo === "Xfce-4.20") {
             url += "xfce4.20-" + this.version;
+        } else if (repo === "Kernel-6.12") {
+            url += "kernel6.12-" + this.version;
+        } else if (repo === "Kernel-6.18") {
+            url += "kernel6.18-" + this.version;
         }
         return url + '/';
     }

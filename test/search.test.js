@@ -163,6 +163,17 @@ test("depRepoOrder keeps the two Xfce repositories apart", function () {
         ["Xfce-4.18", "Salix", "Extra", "Slackware", "Slackware-Extra"]);
 });
 
+test("depRepoOrder never searches or uses the kernel repositories", function () {
+    assert.deepStrictEqual(depRepoOrder("Kernel-6.12"), []);
+    assert.deepStrictEqual(depRepoOrder("Kernel-6.18"), []);
+    for (let repo of ["Salix", "Extra", "Slackware", "Slackware-Extra",
+                      "Xfce-4.18", "Xfce-4.20"]) {
+        assert.ok(depRepoOrder(repo).every(function (name) {
+            return !name.startsWith("Kernel");
+        }), repo);
+    }
+});
+
 test("depRepoOrder only searches an unknown repository itself", function () {
     assert.deepStrictEqual(depRepoOrder("Other"), ["Other"]);
 });

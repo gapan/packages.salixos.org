@@ -92,7 +92,11 @@ const DEP_REPO_ORDER = {
     // Xfce 4.18 and 4.20 are never installed together, so neither one is
     // searched for the dependencies of the other
     "Xfce-4.18": ["Xfce-4.18", "Salix", "Extra", "Slackware", "Slackware-Extra"],
-    "Xfce-4.20": ["Xfce-4.20", "Salix", "Extra", "Slackware", "Slackware-Extra"]
+    "Xfce-4.20": ["Xfce-4.20", "Salix", "Extra", "Slackware", "Slackware-Extra"],
+    // the kernel repositories have no dependencies, and are not searched
+    // for the dependencies of other repositories either
+    "Kernel-6.12": [],
+    "Kernel-6.18": []
 };
 
 // Return the repository names to search, in order, for the dependencies of
