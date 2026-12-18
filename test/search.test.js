@@ -9,6 +9,7 @@ const assert = require("node:assert");
 const {
     comparePkgs,
     getSearchTerms,
+    matchRank,
     searchPackages,
     indexPackages,
     findPackage,
@@ -96,8 +97,9 @@ test("searchPackages matches name, short and long description", function () {
         pkg("baz", "", "has foo in the long description"),
         pkg("qux", "no match", "no match")
     ])];
+    // the name match first, then the description matches
     assert.deepStrictEqual(
-        names(searchPackages(repos, ["foo"])), ["bar", "baz", "foo-name"]);
+        names(searchPackages(repos, ["foo"])), ["foo-name", "bar", "baz"]);
 });
 
 test("searchPackages is case insensitive", function () {
@@ -176,4 +178,30 @@ test("depRepoOrder never searches or uses the kernel repositories", function () 
 
 test("depRepoOrder only searches an unknown repository itself", function () {
     assert.deepStrictEqual(depRepoOrder("Other"), ["Other"]);
+});
+
+test("matchRank ranks exact, prefix, substring and description matches", function () {
+    assert.strictEqual(matchRank(pkg("python3"), ["python3"]), 0);
+    assert.strictEqual(matchRank(pkg("Python3"), ["python3"]), 0);
+    assert.strictEqual(matchRank(pkg("python3-pip"), ["python3"]), 1);
+    assert.strictEqual(matchRank(pkg("libpython3"), ["python3"]), 2);
+    assert.strictEqual(matchRank(pkg("pip", "for python3"), ["python3"]), 3);
+    // the best match of any term counts
+    assert.strictEqual(matchRank(pkg("gtk+3"), ["python", "gtk+3"]), 0);
+    assert.strictEqual(matchRank(pkg("pygtk"), ["python", "gtk"]), 2);
+});
+
+test("searchPackages puts the best name matches first", function () {
+    let repos = [
+        repo("Salix", [
+            pkg("libpython", "python library"),
+            pkg("ipython", "interactive python"),
+            pkg("anki", "flashcards, written in python"),
+            pkg("python-pip", "python installer")
+        ]),
+        repo("Slackware", [pkg("python3", "python 3"), pkg("python", "python 2")])
+    ];
+    assert.deepStrictEqual(
+        names(searchPackages(repos, ["python"])),
+        ["python", "python-pip", "python3", "ipython", "libpython", "anki"]);
 });

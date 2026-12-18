@@ -22,10 +22,33 @@ function getSearchTerms(input) {
     });
 }
 
+// The most search results drawn at once. Broad searches can match thousands
+// of packages, which is slow to show and not useful to read.
+const MAX_SEARCH_RESULTS = 500;
+
+// How well a package's name matches the search terms, for sorting results:
+// 0 if it is one of the terms, 1 if it starts with one, 2 if it contains
+// one, and 3 if only the descriptions match.
+function matchRank(pkg, terms) {
+    let name = pkg.name.toLowerCase();
+    let rank = 3;
+    for (let term of terms) {
+        let pos = name.indexOf(term);
+        if (name === term) {
+            return 0;
+        } else if (pos === 0) {
+            rank = Math.min(rank, 1);
+        } else if (pos > 0) {
+            rank = Math.min(rank, 2);
+        }
+    }
+    return rank;
+}
+
 // Return the packages, from all given repositories, whose name or
-// descriptions contain every one of the search terms, sorted by name.
-// Each returned package gets a reponame property with the name of the
-// repository it was found in.
+// descriptions contain every one of the search terms: best name matches
+// first (see matchRank), then by name. Each returned package gets a reponame
+// property with the name of the repository it was found in.
 function searchPackages(repos, terms) {
     let results = [];
     // without any terms everything would match
@@ -41,12 +64,16 @@ function searchPackages(repos, terms) {
             });
             if (matchesAll) {
                 pkg.reponame = repo.name;
-                results.push(pkg);
+                results.push({ pkg: pkg, rank: matchRank(pkg, terms) });
             }
         }
     }
-    results.sort(comparePkgs);
-    return results;
+    results.sort(function (a, b) {
+        return a.rank - b.rank || comparePkgs(a.pkg, b.pkg);
+    });
+    return results.map(function (result) {
+        return result.pkg;
+    });
 }
 
 // Return a Map from package name to the list of packages with that name.
@@ -111,6 +138,7 @@ if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         comparePkgs,
         getSearchTerms,
+        matchRank,
         searchPackages,
         indexPackages,
         findPackage,

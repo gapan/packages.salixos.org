@@ -66,8 +66,12 @@ class Action {
         let iHTML = "";
         if (packageList.length === 0) {
             iHTML = this.messageHTML("No results found!");
+        } else if (packageList.length > MAX_SEARCH_RESULTS) {
+            iHTML = "<p class=\"results-note\">Showing the first " +
+                MAX_SEARCH_RESULTS + " of " + packageList.length +
+                " results. Add another word to narrow your search.</p>";
         }
-        for (let pkg of packageList) {
+        for (let pkg of packageList.slice(0, MAX_SEARCH_RESULTS)) {
             iHTML += this.pkgItemHTML(pkg, pkg.reponame);
         }
         document.getElementById("slide-search-results-items").innerHTML = iHTML;

@@ -373,6 +373,15 @@ a.item {
     text-align: center;
 }
 
+/* shown above search results that were cut short */
+.results-note {
+    margin: 6px;
+    padding: 6px;
+    text-align: center;
+    font-size: 14px;
+    color: #333;
+}
+
 .slide-details .item {
     display: block;
     background-color: white;
