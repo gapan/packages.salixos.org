@@ -84,6 +84,7 @@ class RepoManager {
             this.repoStore[version + arch] = new RepoList(version, arch);
         }
         spkg.repoList = this.repoStore[version + arch];
+        spkg.screen.updateRepoNotice();
         // show the progress bar for this version and arch, not the one we
         // switched away from, which may still be downloading
         if (spkg.repoList.isReady()) {

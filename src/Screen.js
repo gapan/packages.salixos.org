@@ -43,6 +43,29 @@ class Screen {
                     "document.getElementById('search').style.fontWeight = 'normal';", 2000);
     }
 
+    /*
+    * Show a notice about the repositories of the selected version and arch
+    * that could not be downloaded, if any.
+    */
+    updateRepoNotice() {
+        let notice = document.getElementById("repo-notice");
+        let names = spkg.repoList.failedRepos().map(function (repo) {
+            return repo.name;
+        });
+        if (names.length === 0) {
+            notice.style.display = "none";
+            return;
+        }
+        let list = names.length === 1 ? names[0] :
+            names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+        notice.textContent = names.length === 1 ?
+            "Could not load the " + list + " repository, so its packages " +
+            "are not shown. Try reloading the page later." :
+            "Could not load the " + list + " repositories, so their " +
+            "packages are not shown. Try reloading the page later.";
+        notice.style.display = "block";
+    }
+
     updateProgressBar(version, arch) {
         let currentVersion = spkg.repoList.version;
         let currentArch = spkg.repoList.arch;

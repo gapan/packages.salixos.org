@@ -61,7 +61,7 @@ class Action {
     }
 
     showSearchResults(query) {
-        let packageList = searchPackages(spkg.repoList.repos,
+        let packageList = searchPackages(spkg.repoList.loadedRepos(),
                                          getSearchTerms(query));
         let iHTML = "";
         if (packageList.length === 0) {
@@ -76,7 +76,7 @@ class Action {
 
     showRepos() {
         let iHTML = "";
-        for (let repo of spkg.repoList.repos) {
+        for (let repo of spkg.repoList.loadedRepos()) {
             iHTML += this.itemHTML(
                 spkg.router.link({ view: "browse", repo: repo.name }),
                 repo.name, repo.description);

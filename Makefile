@@ -27,6 +27,7 @@ js:
 	npx babel -o $(DIST_DIR)/site.js \
 		src/Route.js \
 		src/Search.js \
+		src/Fetch.js \
 		src/Screen.js \
 		src/Repo.js \
 		src/RepoList.js \

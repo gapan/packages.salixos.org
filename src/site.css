@@ -22,6 +22,22 @@ body {
     display: block;
 }
 
+/* shown when a repository could not be downloaded */
+#repo-notice {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 8px;
+    background-color: #ffe9a8;
+    border-top: 2px solid #e6c34d;
+    color: #333;
+    font-size: 14px;
+    text-align: center;
+}
+
 .screen {
     width: 100%;
     display: flex;

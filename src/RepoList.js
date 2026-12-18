@@ -53,28 +53,37 @@ class RepoList {
         return this.getURL(repo) + "PACKAGES.json";
     }
 
+    // Have all downloads finished? Repositories that failed to download are
+    // left out (see loadedRepos), so this does not wait for them.
     isReady() {
-        if (this.getNumberOfReadyRepos() === this.repos.length) {
-            return true;
-        } else {
-            return false;
-        }
+        return this.getNumberOfReadyRepos() === this.repos.length;
     }
 
+    // The number of repositories whose download has finished, for the
+    // progress bar.
     getNumberOfReadyRepos() {
-        let n = 0;
-        for (let i = 0; i < this.repos.length; i++) {
-            let repo = this.repos[i];
-            if (repo.ready) {
-                n++;
-            }
-        }
-        return n;
+        return this.repos.filter(function (repo) {
+            return repo.isDone();
+        }).length;
     }
 
+    // The repositories whose data is here.
+    loadedRepos() {
+        return this.repos.filter(function (repo) {
+            return repo.ready;
+        });
+    }
+
+    // The repositories whose data could not be downloaded.
+    failedRepos() {
+        return this.repos.filter(function (repo) {
+            return repo.failed;
+        });
+    }
+
+    // Find a repository whose data is here, by name.
     getRepo(name) {
-        for (let i = 0; i < this.repos.length; i++) {
-            let repo = this.repos[i];
+        for (let repo of this.loadedRepos()) {
             if (repo.name === name) {
                 return repo;
             }
