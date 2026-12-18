@@ -21,10 +21,16 @@ class RepoManager {
             version = route.version;
             arch = route.arch;
         } else {
-            version = localStorage.getItem("version") ||
-                document.getElementById("search-ver").value;
-            arch = localStorage.getItem("arch") ||
-                document.getElementById("search-arch").value;
+            version = localStorage.getItem("version");
+            arch = localStorage.getItem("arch");
+            // the stored ones may be no longer offered (like an old
+            // version): use the default (first) option then
+            if (!this.hasOption("search-ver", version)) {
+                version = document.getElementById("search-ver").value;
+            }
+            if (!this.hasOption("search-arch", arch)) {
+                arch = document.getElementById("search-arch").value;
+            }
         }
         document.getElementById("search-ver").value = version;
         document.getElementById("search-arch").value = arch;
@@ -39,17 +45,19 @@ class RepoManager {
 
     // Check that a version and arch are offered in the select elements.
     isAvailable(version, arch) {
-        let hasOption = function (id, value) {
-            let options = document.getElementById(id).options;
-            for (let i = 0; i < options.length; i++) {
-                if (options[i].value === value) {
-                    return true;
-                }
+        return this.hasOption("search-ver", version) &&
+            this.hasOption("search-arch", arch);
+    }
+
+    // Check that a select element has an option with this value.
+    hasOption(id, value) {
+        let options = document.getElementById(id).options;
+        for (let i = 0; i < options.length; i++) {
+            if (options[i].value === value) {
+                return true;
             }
-            return false;
-        };
-        return hasOption("search-ver", version) &&
-            hasOption("search-arch", arch);
+        }
+        return false;
     }
 
     // Switch to a version and arch, for example when opening a link.

@@ -12,8 +12,8 @@ class RepoList {
         this.arch = arch;
         this.mirror = "https://download.salixos.org/";
         this.repoNames = ["Salix", "Slackware", "Slackware-Extra"];
-        // only 14.2 has the Extra repo
-        if (this.version === "14.2" || this.version === "15.0") {
+        // only 15.0 has the Extra repo
+        if (this.version === "15.0") {
             this.repoNames.push("Extra");
         }
         // and only 15.0 has the xfce4.18 repo
